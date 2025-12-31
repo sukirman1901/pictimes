@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pictimes</title>
+    <meta name="description" content="Add customizable timestamps and location data to your photos.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <!-- PWA Manifest & Meta -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>Pictimes</span>
+            </div>
+            <button id="downloadBtn" class="btn btn-primary" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download Foto
+            </button>
+        </header>
+
+        <!-- Main Content -->
+        <main class="workspace">
+            <!-- Sidebar Controls -->
+            <aside class="sidebar">
+                <div class="sidebar-content">
+
+                    <!-- Upload Section -->
+                    <div class="control-group">
+                        <h3>Foto</h3>
+                        <label class="file-upload">
+                            <input type="file" id="imageInput" accept="image/*">
+                            <span class="upload-label">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                Pilih Foto
+                            </span>
+                        </label>
+                        <div id="imageStats" class="image-stats hidden">
+                            <span id="resDisplay">0 x 0 px</span>
+                            <span class="badge">Original Config</span>
+                        </div>
+                    </div>
+
+                    <!-- Timestamp Content -->
+                    <div class="control-group">
+                        <h3>Informasi Timestamp</h3>
+
+                        <div class="input-field">
+                            <label>Tanggal & Waktu</label>
+                            <input type="datetime-local" id="datetimeImg">
+                        </div>
+
+                        <div class="input-field">
+                            <label>Alamat (Baris 1)</label>
+                            <input type="text" id="address1" placeholder="Nama Jalan / Lokasi">
+                        </div>
+
+                        <div class="input-field">
+                            <label>Alamat (Baris 2)</label>
+                            <input type="text" id="address2" placeholder="Kecamatan / Kabupaten">
+                        </div>
+
+                        <div class="input-field">
+                            <label>Alamat (Baris 3)</label>
+                            <input type="text" id="address3" placeholder="Provinsi / Negara">
+                        </div>
+
+                        <div class="field-row">
+                            <div class="input-field">
+                                <label>Altitude</label>
+                                <input type="text" id="altitude" placeholder="234.2m">
+                            </div>
+                            <div class="input-field">
+                                <label>Speed</label>
+                                <input type="text" id="speed" placeholder="0.0km/h">
+                            </div>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="input-field">
+                                <label>Koordinat / Arah</label>
+                                <input type="text" id="coords" placeholder="286° W">
+                            </div>
+                            <div class="input-field">
+                                <label>Index Number</label>
+                                <input type="text" id="indexNum" placeholder="47">
+                            </div>
+                        </div>
+
+                        <!-- Add automatic location button -->
+                        <div class="field-row">
+                            <button id="autoLocateBtn" class="btn btn-secondary btn-sm" style="flex:1">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                                </svg>
+                                Lokasi Saya
+                            </button>
+                            <button id="openMapBtn" class="btn btn-secondary btn-sm" style="flex:1">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <map name="map"></map>
+                                    <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                                    <line x1="8" y1="2" x2="8" y2="18"></line>
+                                    <line x1="16" y1="6" x2="16" y2="22"></line>
+                                </svg>
+                                Pilih di Peta
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Styling Options -->
+                    <div class="control-group">
+                        <h3>Kustomisasi Tampilan</h3>
+
+                        <div class="input-field">
+                            <label>Ukuran Font</label>
+                            <input type="range" id="fontSize" min="10" max="100" value="40">
+                        </div>
+
+                        <div class="input-field">
+                            <label>Posisi</label>
+                            <select id="position">
+                                <option value="top-left">Kiri Atas</option>
+                                <option value="top-right" selected>Kanan Atas</option>
+                                <option value="bottom-left">Kiri Bawah</option>
+                                <option value="bottom-right">Kanan Bawah</option>
+                            </select>
+                        </div>
+
+                        <div class="input-field">
+                            <label>Warna Teks</label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="textColor" value="#ffffff">
+                                <span id="textColorHex">#ffffff</span>
+                            </div>
+                        </div>
+
+                        <div class="input-field">
+                            <label>Bayangan Teks (Shadow)</label>
+                            <input type="range" id="textShadow" min="0" max="10" value="2">
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Preview Area -->
+            <section class="preview-area">
+                <div class="canvas-container">
+                    <canvas id="editorCanvas"></canvas>
+                    <div id="placeholderState" class="placeholder-state">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1" class="placeholder-icon">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                        <p>Upload foto untuk mulai mengedit</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Map Modal -->
+    <div id="mapModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Pilih Lokasi</h3>
+                <button id="closeMapBtn" class="btn-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="map-search-bar">
+                <input type="text" id="mapSearchInput" placeholder="Cari alamat, kota, atau tempat...">
+                <button id="mapSearchBtn" class="btn btn-primary btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    Cari
+                </button>
+            </div>
+            <div id="mapContainer"></div>
+            <div class="modal-footer">
+                <p class="modal-hint">Klik di peta untuk memilih lokasi</p>
+                <button id="confirmMapBtn" class="btn btn-primary" disabled>Gunakan Lokasi Ini</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="script.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('SW registered!', reg))
+                .catch(err => console.log('SW failed', err));
+        }
+    </script>
+</body>
+
+</html>
