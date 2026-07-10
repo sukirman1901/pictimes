@@ -6,7 +6,8 @@ const placeholderState = document.getElementById('placeholderState');
 
 // Inputs
 const inputs = {
-    datetime: document.getElementById('datetimeImg'),
+    date: document.getElementById('dateImg'),
+    time: document.getElementById('timeImg'),
     timezone: document.getElementById('timezone'),
     showNetwork: document.getElementById('showNetwork'),
     showLocal: document.getElementById('showLocal'),
@@ -32,21 +33,36 @@ const inputs = {
 };
 
 let currentImage = null;
-let currentSeconds = 0;
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function setDatetimeFromDate(date) {
-    const local = new Date(date);
-    local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
-    inputs.datetime.value = local.toISOString().slice(0, 16);
-    currentSeconds = local.getSeconds();
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    inputs.date.value = `${y}-${m}-${d}`;
+
+    const h = String(date.getHours()).padStart(2, '0');
+    const min = String(date.getMinutes()).padStart(2, '0');
+    const s = String(date.getSeconds()).padStart(2, '0');
+    inputs.time.value = `${h}:${min}:${s}`;
+}
+
+function getSelectedDate() {
+    if (!inputs.date.value || !inputs.time.value) return null;
+    return new Date(`${inputs.date.value}T${inputs.time.value}`);
+}
+
+function getSelectedSeconds() {
+    if (!inputs.time.value) return 0;
+    const parts = inputs.time.value.split(':');
+    return parseInt(parts[2] || '0', 10);
 }
 
 function formatTimestampLine(prefix, date, timezone) {
     const hours = String(date.getHours()).padStart(2, '0');
     const mins = String(date.getMinutes()).padStart(2, '0');
-    const secs = String(currentSeconds).padStart(2, '0');
+    const secs = String(getSelectedSeconds()).padStart(2, '0');
     return `${prefix}: ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()} ${hours}.${mins}.${secs} ${timezone}`;
 }
 
@@ -76,7 +92,9 @@ function init() {
     // Add event listeners to all inputs
     Object.values(inputs).forEach(input => {
         if (input) {
-            const eventType = input.type === 'checkbox' ? 'change' : 'input';
+            const eventType = (input.type === 'checkbox' || input.tagName === 'SELECT' || input.type === 'date' || input.type === 'time')
+                ? 'change'
+                : 'input';
             input.addEventListener(eventType, () => {
                 if (input === inputs.textColor) {
                     inputs.textColorHex.textContent = input.value;
@@ -149,8 +167,8 @@ function draw() {
     const lines = [];
     const timezone = inputs.timezone.value;
 
-    if (inputs.datetime.value) {
-        const d = new Date(inputs.datetime.value);
+    if (inputs.date.value && inputs.time.value) {
+        const d = getSelectedDate();
         if (inputs.showNetwork.checked) {
             lines.push(formatTimestampLine('Network', d, timezone));
         }

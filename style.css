@@ -168,9 +168,7 @@ body {
     color: var(--text-secondary);
 }
 
-.input-field input[type="text"],
-.input-field input[type="datetime-local"],
-.input-field select {
+.input-field input[type="text"] {
     width: 100%;
     background-color: var(--bg-input);
     border: 1px solid var(--border-color);
@@ -184,10 +182,33 @@ body {
     box-shadow: var(--shadow-xs);
 }
 
-.input-field input:focus,
-.input-field select:focus {
+.input-field input[type="text"]:focus {
     border-color: var(--accent-primary);
     box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.05);
+}
+
+.input-field .native-control,
+.input-field select.native-control,
+.input-field input.native-control {
+    width: 100%;
+    appearance: auto;
+    -webkit-appearance: auto;
+    -moz-appearance: auto;
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background-color: field;
+    color: fieldtext;
+    box-shadow: none;
+}
+
+.input-field .native-control:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
 }
 
 .input-field input::placeholder {

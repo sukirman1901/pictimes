@@ -82,8 +82,13 @@
                         <h3>Informasi Timestamp</h3>
 
                         <div class="input-field">
-                            <label>Tanggal & Waktu</label>
-                            <input type="datetime-local" id="datetimeImg">
+                            <label>Tanggal</label>
+                            <input type="date" id="dateImg" class="native-control">
+                        </div>
+
+                        <div class="input-field">
+                            <label>Waktu (termasuk detik)</label>
+                            <input type="time" id="timeImg" step="1" class="native-control">
                             <button type="button" id="syncNowBtn" class="btn btn-secondary btn-sm" style="margin-top:8px;width:100%">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <circle cx="12" cy="12" r="10"></circle>
@@ -95,7 +100,7 @@
 
                         <div class="input-field">
                             <label>Zona Waktu</label>
-                            <select id="timezone">
+                            <select id="timezone" class="native-control">
                                 <option value="WIB" selected>WIB (UTC+7)</option>
                                 <option value="WITA">WITA (UTC+8)</option>
                                 <option value="WIT">WIT (UTC+9)</option>
@@ -188,7 +193,7 @@
 
                         <div class="input-field">
                             <label>Posisi</label>
-                            <select id="position">
+                            <select id="position" class="native-control">
                                 <option value="top-left">Kiri Atas</option>
                                 <option value="top-right" selected>Kanan Atas</option>
                                 <option value="bottom-left">Kiri Bawah</option>
