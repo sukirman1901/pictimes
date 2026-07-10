@@ -7,9 +7,13 @@ const placeholderState = document.getElementById('placeholderState');
 // Inputs
 const inputs = {
     datetime: document.getElementById('datetimeImg'),
+    timezone: document.getElementById('timezone'),
+    showNetwork: document.getElementById('showNetwork'),
+    showLocal: document.getElementById('showLocal'),
     address1: document.getElementById('address1'),
     address2: document.getElementById('address2'),
     address3: document.getElementById('address3'),
+    address4: document.getElementById('address4'),
     altitude: document.getElementById('altitude'),
     speed: document.getElementById('speed'),
     coords: document.getElementById('coords'),
@@ -28,18 +32,52 @@ const inputs = {
 };
 
 let currentImage = null;
+let currentSeconds = 0;
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function setDatetimeFromDate(date) {
+    const local = new Date(date);
+    local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
+    inputs.datetime.value = local.toISOString().slice(0, 16);
+    currentSeconds = local.getSeconds();
+}
+
+function formatTimestampLine(prefix, date, timezone) {
+    const hours = String(date.getHours()).padStart(2, '0');
+    const mins = String(date.getMinutes()).padStart(2, '0');
+    const secs = String(currentSeconds).padStart(2, '0');
+    return `${prefix}: ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()} ${hours}.${mins}.${secs} ${timezone}`;
+}
+
+function decimalToDMS(decimal, isLat) {
+    const abs = Math.abs(decimal);
+    const deg = Math.floor(abs);
+    const minFloat = (abs - deg) * 60;
+    const min = Math.floor(minFloat);
+    const sec = ((minFloat - min) * 60).toFixed(3).replace('.', ',');
+    const dir = isLat ? (decimal >= 0 ? 'N' : 'S') : (decimal >= 0 ? 'E' : 'W');
+    return `${deg}°${min}'${sec}"${dir}`;
+}
+
+function formatCoordsDMS(lat, lng) {
+    return `${decimalToDMS(lat, true)} ${decimalToDMS(lng, false)}`;
+}
 
 // Initialize
 function init() {
-    // Set default datetime to now
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    inputs.datetime.value = now.toISOString().slice(0, 16);
+    setDatetimeFromDate(new Date());
+
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+        setDatetimeFromDate(new Date());
+        draw();
+    });
 
     // Add event listeners to all inputs
     Object.values(inputs).forEach(input => {
         if (input) {
-            input.addEventListener('input', () => {
+            const eventType = input.type === 'checkbox' ? 'change' : 'input';
+            input.addEventListener(eventType, () => {
                 if (input === inputs.textColor) {
                     inputs.textColorHex.textContent = input.value;
                 }
@@ -108,28 +146,26 @@ function draw() {
     }
 
     // 4. Prepare Text Lines
-    // Format date: "20 Mei 2022 14.09.07" style
-    let dateStr = "";
+    const lines = [];
+    const timezone = inputs.timezone.value;
+
     if (inputs.datetime.value) {
         const d = new Date(inputs.datetime.value);
-        const day = d.getDate();
-        const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
-        const month = monthNames[d.getMonth()];
-        const year = d.getFullYear();
-        const hours = String(d.getHours()).padStart(2, '0');
-        const mins = String(d.getMinutes()).padStart(2, '0');
-        const secs = "00"; // Input doesn't usually give seconds, default or mock
-        dateStr = `${day} ${month} ${year} ${hours}.${mins}`;
+        if (inputs.showNetwork.checked) {
+            lines.push(formatTimestampLine('Network', d, timezone));
+        }
+        if (inputs.showLocal.checked) {
+            lines.push(formatTimestampLine('Local', d, timezone));
+        }
     }
 
-    const lines = [];
-    if (dateStr) lines.push(dateStr);
-    if (inputs.coords.value) lines.push(inputs.coords.value); // Usually on same line as date in example, but we can wrap
+    if (inputs.coords.value) lines.push(inputs.coords.value);
 
     // Address block
     if (inputs.address1.value) lines.push(inputs.address1.value);
     if (inputs.address2.value) lines.push(inputs.address2.value);
     if (inputs.address3.value) lines.push(inputs.address3.value);
+    if (inputs.address4.value) lines.push(inputs.address4.value);
 
     // Data block
     if (inputs.altitude.value) lines.push(`Altitude:${inputs.altitude.value}`);
@@ -186,10 +222,7 @@ document.getElementById('autoLocateBtn').addEventListener('click', () => {
         navigator.geolocation.getCurrentPosition(async (position) => {
             const { latitude, longitude, altitude, speed } = position.coords;
 
-            // Format Coords
-            const latDir = latitude >= 0 ? "N" : "S";
-            const longDir = longitude >= 0 ? "E" : "W";
-            inputs.coords.value = `${Math.abs(latitude).toFixed(4)}° ${latDir}, ${Math.abs(longitude).toFixed(4)}° ${longDir}`;
+            inputs.coords.value = formatCoordsDMS(latitude, longitude);
 
             // Altitude & Speed
             if (altitude) inputs.altitude.value = altitude.toFixed(1) + "m";
@@ -200,9 +233,13 @@ document.getElementById('autoLocateBtn').addEventListener('click', () => {
                 const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
                 const data = await res.json();
                 if (data.address) {
-                    inputs.address1.value = data.address.road || data.address.suburb || "";
-                    inputs.address2.value = data.address.city_district || data.address.city || data.address.county || "";
-                    inputs.address3.value = data.address.state || data.address.country || "";
+                    const a = data.address;
+                    inputs.address1.value = a.village || a.suburb || a.neighbourhood || a.road || "";
+                    const kec = a.city_district || a.suburb || a.town || "";
+                    inputs.address2.value = kec ? (kec.startsWith('Kecamatan') ? kec : `Kecamatan ${kec}`) : "";
+                    const kab = a.county || a.city || "";
+                    inputs.address3.value = kab ? (kab.startsWith('Kabupaten') || kab.startsWith('Kota') ? kab : `Kabupaten ${kab}`) : "";
+                    inputs.address4.value = a.state || a.country || "";
                 }
             } catch (err) {
                 console.error("Geocoding failed", err);
@@ -319,15 +356,15 @@ modal.confirmBtn.addEventListener('click', () => {
 
     const { lat, lng, address } = selectedLocation;
 
-    // Update Inputs
-    const latDir = lat >= 0 ? "N" : "S";
-    const longDir = lng >= 0 ? "E" : "W";
-    inputs.coords.value = `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lng).toFixed(4)}° ${longDir}`;
+    inputs.coords.value = formatCoordsDMS(lat, lng);
 
     if (address) {
-        inputs.address1.value = address.road || address.suburb || address.village || "";
-        inputs.address2.value = address.city_district || address.city || address.county || "";
-        inputs.address3.value = address.state || address.country || "";
+        inputs.address1.value = address.village || address.suburb || address.neighbourhood || address.road || "";
+        const kec = address.city_district || address.suburb || address.town || "";
+        inputs.address2.value = kec ? (kec.startsWith('Kecamatan') ? kec : `Kecamatan ${kec}`) : "";
+        const kab = address.county || address.city || "";
+        inputs.address3.value = kab ? (kab.startsWith('Kabupaten') || kab.startsWith('Kota') ? kab : `Kabupaten ${kab}`) : "";
+        inputs.address4.value = address.state || address.country || "";
     } else {
         // Clear if API returns nothing specific? Or keep previous?
         // Let's keep separate logic or just fill available
