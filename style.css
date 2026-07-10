@@ -187,9 +187,17 @@ body {
     box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.05);
 }
 
-.input-field .native-control,
-.input-field select.native-control,
-.input-field input.native-control {
+.input-field select {
+    all: revert;
+    box-sizing: border-box;
+    width: 100%;
+    display: block;
+    margin: 0;
+    cursor: pointer;
+}
+
+.input-field input.native-control[type="date"],
+.input-field input.native-control[type="time"] {
     width: 100%;
     appearance: auto;
     -webkit-appearance: auto;
@@ -206,7 +214,8 @@ body {
     box-shadow: none;
 }
 
-.input-field .native-control:focus {
+.input-field input.native-control[type="date"]:focus,
+.input-field input.native-control[type="time"]:focus {
     outline: 2px solid Highlight;
     outline-offset: 1px;
 }
