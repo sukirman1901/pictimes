@@ -168,7 +168,10 @@ body {
     color: var(--text-secondary);
 }
 
-.input-field input[type="text"] {
+.input-field input[type="text"],
+.input-field input[type="date"],
+.input-field input[type="time"],
+.input-field select {
     width: 100%;
     background-color: var(--bg-input);
     border: 1px solid var(--border-color);
@@ -182,42 +185,24 @@ body {
     box-shadow: var(--shadow-xs);
 }
 
-.input-field input[type="text"]:focus {
+.input-field select {
+    padding-right: 36px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+}
+
+.input-field input[type="text"]:focus,
+.input-field input[type="date"]:focus,
+.input-field input[type="time"]:focus,
+.input-field select:focus {
     border-color: var(--accent-primary);
     box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.05);
-}
-
-.input-field select {
-    all: revert;
-    box-sizing: border-box;
-    width: 100%;
-    display: block;
-    margin: 0;
-    cursor: pointer;
-}
-
-.input-field input.native-control[type="date"],
-.input-field input.native-control[type="time"] {
-    width: 100%;
-    appearance: auto;
-    -webkit-appearance: auto;
-    -moz-appearance: auto;
-    font-family: inherit;
-    font-size: 1rem;
-    line-height: 1.5;
-    min-height: 2.5rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    background-color: field;
-    color: fieldtext;
-    box-shadow: none;
-}
-
-.input-field input.native-control[type="date"]:focus,
-.input-field input.native-control[type="time"]:focus {
-    outline: 2px solid Highlight;
-    outline-offset: 1px;
 }
 
 .input-field input::placeholder {
